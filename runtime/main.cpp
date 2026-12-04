@@ -292,17 +292,14 @@ namespace
 
 // The installed disc's release, before settings load: a PAL disc's own
 // language (Spanish, German) is the Language row's default there (a
-// settings.toml a save wrote keeps the language it holds). Cheap: the
-// installs' default.xex sizes (install/locate.h).
+// settings.toml a save wrote keeps the language it holds). Cheap: a unique
+// default.xex size, or its hash when two regions share the size
+// (install/locate.h).
 static void SetReleaseDefaults(int argc, char** argv)
 {
     const install::Manifest* manifest = nullptr;
     if (argc > 1)
-    {
-        std::error_code ec;
-        uint64_t size = std::filesystem::file_size(argv[1], ec);
-        manifest = ec ? nullptr : install::ManifestForXexSize(size);
-    }
+        manifest = install::ManifestForXexFile(argv[1]);
     else if (std::optional<install::GameInstall> game = install::FindGameInstall())
         manifest = game->manifest;
     if (!manifest)
@@ -622,6 +619,17 @@ int main(int argc, char** argv)
     {
         std::string sha = install::ToHex(install::Sha256Of(file.data(), file.size()));
         const install::Manifest* known = install::ManifestForXexHash(sha);
+        // A known release whose code this build doesn't link (an Asian disc in
+        // a build without ppc-ntsc-asia/, or a German one without ppc-pal-de/):
+        // refuse it here too, for a game folder or XEX given directly.
+        if (!known)
+            if (const install::ReleaseWithoutCodeInfo other = install::ReleaseWithoutCode(sha); !other.regionName.empty())
+            {
+                fprintf(stderr, "[runtime] %s is the %.*s release's default.xex, and this build has no recompiled code "
+                    "for it (built without %.*s/)\n", xexPath.string().c_str(), int(other.regionName.size()),
+                    other.regionName.data(), int(other.codeFolder.size()), other.codeFolder.data());
+                return 1;
+            }
         const install::Manifest& manifest = known ? *known : install::GameManifest();
         report::SetSystemItem("Game", std::format("{} ({}); default.xex {} bytes, SHA-256 {} ({}); manifest {}",
             GetGamePath().string(), gameOrigin, file.size(), sha,

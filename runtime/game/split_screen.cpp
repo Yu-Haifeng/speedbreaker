@@ -3,6 +3,7 @@
 #include "split_screen.h"
 
 #include <kernel/memory.h>
+#include <region/region.h>
 
 namespace
 {
@@ -32,7 +33,7 @@ namespace game::split_screen
     {
         if (!s_enabled || !g_memory.base)
             return false;
-        const uint32_t db = LoadBig32(g_memory.base + kDatabasePointer);
+        const uint32_t db = LoadBig32(g_memory.base + region::Addr(kDatabasePointer));
         if (!PlausibleObject(db))
             return false;
         const uint8_t players = __atomic_load_n(g_memory.base + db + kPlayersOffset, __ATOMIC_RELAXED);

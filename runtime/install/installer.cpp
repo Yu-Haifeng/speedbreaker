@@ -654,6 +654,19 @@ namespace install
             return r;
 
         std::string found = ToHex(id.sha256);
+        // A release SpeedBreaker supports, but not this build (its code isn't
+        // linked): say so before copying anything, in the player's words.
+        // Before the hash test below: the manifest is known even then, so its
+        // hash would otherwise pass as a supported version.
+        if (const ReleaseWithoutCodeInfo other = ReleaseWithoutCode(found); !other.regionName.empty())
+        {
+            r = Fail(Error::UnsupportedVersion, std::format("{} is the {} disc of {}. This copy of SpeedBreaker can't play it, "
+                "because it doesn't include the code for that disc. The downloads don't include it yet. You can build "
+                "SpeedBreaker from source with it (README, \"Building from source\"). This copy plays {}.",
+                What(source), other.discName, kGameName, Releases()), id.file->path);
+            r.foundHash = found;
+            return r;
+        }
         const Manifest& manifest = Pick(requested, ManifestForXexHash(found));
         const ManifestFile& xex = manifest.Xex();
         if (found == xex.sha256)
@@ -667,17 +680,6 @@ namespace install
                 : std::format("{} is not {}: its default.xex is not an Xbox 360 game executable. {}", What(source), kGameName,
                     NeededDisc()),
                 id.file->path);
-            r.foundHash = found;
-            return r;
-        }
-        // A release SpeedBreaker supports, but not this build (its code isn't
-        // linked): say so before copying anything, in the player's words.
-        if (const ReleaseWithoutCodeInfo other = ReleaseWithoutCode(found); IsGameManifest(manifest) && !other.regionName.empty())
-        {
-            r = Fail(Error::UnsupportedVersion, std::format("{} is the {} disc of {}. This copy of SpeedBreaker can't play it, "
-                "because it doesn't include the code for that disc. The downloads don't include it yet. You can build "
-                "SpeedBreaker from source with it (README, \"Building from source\"). This copy plays {}.",
-                What(source), other.discName, kGameName, Releases()), id.file->path);
             r.foundHash = found;
             return r;
         }

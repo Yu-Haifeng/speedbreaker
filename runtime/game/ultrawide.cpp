@@ -112,7 +112,7 @@ namespace
         static std::atomic<uint64_t> seen{ 0 };
         if (id >= 64 || (seen.fetch_or(1ull << id) & (1ull << id)))
             return;
-        uint32_t target = ByteSwap(*static_cast<const uint32_t*>(g_memory.Translate(0x82C3F590 + id * 384 + 368)));
+        uint32_t target = ByteSwap(*static_cast<const uint32_t*>(g_memory.Translate(region::Addr(0x82C3F590) + id * 384 + 368)));
         uint32_t w = 0, h = 0;
         if (target)
         {
@@ -161,7 +161,7 @@ namespace
     {
         if (!s_frontEndMatrix.Changed(x, y) || !s_frontEndResend)
             return;
-        *static_cast<uint32_t*>(g_memory.Translate(game::front_end::kMatrixCachePointer)) = 0;
+        *static_cast<uint32_t*>(g_memory.Translate(region::Addr(game::front_end::kMatrixCache) + 4)) = 0;
         static uint32_t logged = 0;
         if (++logged <= 16)
             fprintf(stderr, "[uw] front-end matrix x %.4f y %.4f: sent to the game again%s\n", x, y,

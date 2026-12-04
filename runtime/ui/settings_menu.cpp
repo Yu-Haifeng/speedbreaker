@@ -215,7 +215,7 @@ namespace ui
                 measure(1);
                 break;
             case settings::Type::Enum:
-                for (const auto& e : o.entries)
+                for (const auto& e : settings::Entries(o))
                     measure(e.value);
                 break;
             case settings::Type::Key:
@@ -251,8 +251,9 @@ namespace ui
         {
             double next = settings::StepValue(o.id, stored, delta);
             // A (or a click) on an enum at its last entry starts over.
-            if (wrap && next == stored && o.type == settings::Type::Enum && !o.entries.empty())
-                next = delta > 0 ? o.entries.front().value : o.entries.back().value;
+            const auto entries = settings::Entries(o);
+            if (wrap && next == stored && o.type == settings::Type::Enum && !entries.empty())
+                next = delta > 0 ? entries.front().value : entries.back().value;
             if (next != stored)
                 LogChange(o, stored, settings::Set(o.id, next));
         }
@@ -831,7 +832,7 @@ namespace ui
                 const char* env = settings::EnvOverride(o.id);
                 const double value = env ? settings::GetValue(o.id) : settings::GetStoredValue(o.id);
                 ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-                ImGui::TextWrapped("%s", game::language::MenuNote(int32_t(value)).c_str());
+                ImGui::TextWrapped("%s", game::language::MenuNote(int32_t(settings::ShownValue(o.id, value))).c_str());
                 ImGui::PopStyleColor();
                 if (env)
                     ImGui::TextDisabled("%s sets this for this run: %s. The choice here is saved for later runs.", env,
